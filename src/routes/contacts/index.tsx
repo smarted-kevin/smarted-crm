@@ -1,0 +1,206 @@
+import { createFileRoute, Link } from '@tanstack/react-router'
+import { useQuery } from 'convex/react'
+import { api } from '../../../convex/_generated/api'
+import { Plus, Search, Building2, Mail, Phone } from 'lucide-react'
+import { useState } from 'react'
+
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent } from '@/components/ui/card'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+
+export const Route = createFileRoute('/contacts/')({
+  component: () => <ContactsPage />,
+})
+
+function ContactsPage() {
+  const [search, setSearch] = useState('')
+  const [typeFilter, setTypeFilter] = useState<'all' | 'school' | 'business'>(
+    'all'
+  )
+
+  const contacts = useQuery(api.contacts.listContacts, {
+    type: typeFilter === 'all' ? undefined : typeFilter,
+    search: search || undefined,
+  })
+
+  return (
+    <div className="p-6 lg:p-8">
+      <div className="flex flex-col gap-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Contacts</h1>
+            <p className="text-muted-foreground">
+              Manage your school and business contacts
+            </p>
+          </div>
+          <Link to="/contacts/new">
+            <Button>
+              <Plus className="mr-2 h-4 w-4" />
+              Add Contact
+            </Button>
+          </Link>
+        </div>
+
+        {/* Filters */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Search contacts..."
+              className="pl-10"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <Select
+            value={typeFilter}
+            onValueChange={(v) =>
+              setTypeFilter(v as 'all' | 'school' | 'business')
+            }
+          >
+            <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectValue placeholder="Filter by type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Types</SelectItem>
+              <SelectItem value="school">School</SelectItem>
+              <SelectItem value="business">Business</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Contact List */}
+        {contacts === undefined ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[...Array(6)].map((_, i) => (
+              <Card key={i} className="animate-pulse">
+                <CardContent className="p-6">
+                  <div className="h-6 bg-muted rounded w-3/4 mb-2" />
+                  <div className="h-4 bg-muted rounded w-1/2 mb-4" />
+                  <div className="h-4 bg-muted rounded w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : contacts.length === 0 ? (
+          <Card>
+            <CardContent className="flex flex-col items-center justify-center py-12">
+              <div className="rounded-full bg-muted p-3 mb-4">
+                <Users className="h-6 w-6 text-muted-foreground" />
+              </div>
+              <h3 className="font-semibold mb-1">No contacts found</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                {search
+                  ? 'Try adjusting your search'
+                  : 'Get started by adding your first contact'}
+              </p>
+              {!search && (
+                <Link to="/contacts/new">
+                  <Button>
+                    <Plus className="mr-2 h-4 w-4" />
+                    Add Contact
+                  </Button>
+                </Link>
+              )}
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {contacts.map((contact) => (
+              <Link key={contact._id} to={`/contacts/${contact._id}` as string}>
+                <Card className="hover:border-primary/50 transition-colors cursor-pointer h-full">
+                  <CardContent className="p-6">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <h3 className="font-semibold">
+                          {contact.firstName} {contact.lastName}
+                        </h3>
+                        {contact.role && (
+                          <p className="text-sm text-muted-foreground">
+                            {contact.role}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        <Badge
+                          variant={
+                            contact.type === 'school' ? 'default' : 'secondary'
+                          }
+                        >
+                          {contact.type}
+                        </Badge>
+                        <Badge
+                          variant={
+                            contact.visibility === 'public'
+                              ? 'outline'
+                              : 'destructive'
+                          }
+                        >
+                          {contact.visibility}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2 text-sm">
+                      {contact.primaryEmail && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Mail className="h-3.5 w-3.5" />
+                          <span className="truncate">{contact.primaryEmail}</span>
+                        </div>
+                      )}
+                      {contact.organizationName && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Building2 className="h-3.5 w-3.5" />
+                          <span className="truncate">
+                            {contact.organizationName}
+                          </span>
+                        </div>
+                      )}
+                      {contact.phone && (
+                        <div className="flex items-center gap-2 text-muted-foreground">
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>{contact.phone}</span>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Users(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  )
+}
