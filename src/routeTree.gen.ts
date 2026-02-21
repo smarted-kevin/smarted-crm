@@ -11,10 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
+import { Route as ProcurementIndexRouteImport } from './routes/procurement/index'
 import { Route as OrganizationsIndexRouteImport } from './routes/organizations/index'
 import { Route as LeadsIndexRouteImport } from './routes/leads/index'
 import { Route as FunnelIndexRouteImport } from './routes/funnel/index'
 import { Route as ContactsIndexRouteImport } from './routes/contacts/index'
+import { Route as SettingsExchangeRatesRouteImport } from './routes/settings/exchange-rates'
+import { Route as ProcurementNewRouteImport } from './routes/procurement/new'
+import { Route as ProcurementProjectIdRouteImport } from './routes/procurement/$projectId'
 import { Route as OrganizationsNewRouteImport } from './routes/organizations/new'
 import { Route as OrganizationsIdRouteImport } from './routes/organizations/$id'
 import { Route as LeadsNewRouteImport } from './routes/leads/new'
@@ -23,8 +27,11 @@ import { Route as ContactsNewRouteImport } from './routes/contacts/new'
 import { Route as ContactsIdRouteImport } from './routes/contacts/$id'
 import { Route as AuthSignUpRouteImport } from './routes/auth/sign-up'
 import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
+import { Route as ProcurementProjectIdIndexRouteImport } from './routes/procurement/$projectId/index'
 import { Route as OrganizationsIdEditRouteImport } from './routes/organizations/$id.edit'
 import { Route as ContactsIdEditRouteImport } from './routes/contacts/$id.edit'
+import { Route as ProcurementProjectIdProductsNewRouteImport } from './routes/procurement/$projectId/products/new'
+import { Route as ProcurementProjectIdProductsProductIdEditRouteImport } from './routes/procurement/$projectId/products/$productId/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,6 +41,11 @@ const IndexRoute = IndexRouteImport.update({
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/settings/',
   path: '/settings/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementIndexRoute = ProcurementIndexRouteImport.update({
+  id: '/procurement/',
+  path: '/procurement/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizationsIndexRoute = OrganizationsIndexRouteImport.update({
@@ -54,6 +66,21 @@ const FunnelIndexRoute = FunnelIndexRouteImport.update({
 const ContactsIndexRoute = ContactsIndexRouteImport.update({
   id: '/contacts/',
   path: '/contacts/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsExchangeRatesRoute = SettingsExchangeRatesRouteImport.update({
+  id: '/settings/exchange-rates',
+  path: '/settings/exchange-rates',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementNewRoute = ProcurementNewRouteImport.update({
+  id: '/procurement/new',
+  path: '/procurement/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcurementProjectIdRoute = ProcurementProjectIdRouteImport.update({
+  id: '/procurement/$projectId',
+  path: '/procurement/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OrganizationsNewRoute = OrganizationsNewRouteImport.update({
@@ -96,6 +123,12 @@ const AuthSignInRoute = AuthSignInRouteImport.update({
   path: '/auth/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProcurementProjectIdIndexRoute =
+  ProcurementProjectIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => ProcurementProjectIdRoute,
+  } as any)
 const OrganizationsIdEditRoute = OrganizationsIdEditRouteImport.update({
   id: '/edit',
   path: '/edit',
@@ -106,6 +139,18 @@ const ContactsIdEditRoute = ContactsIdEditRouteImport.update({
   path: '/edit',
   getParentRoute: () => ContactsIdRoute,
 } as any)
+const ProcurementProjectIdProductsNewRoute =
+  ProcurementProjectIdProductsNewRouteImport.update({
+    id: '/products/new',
+    path: '/products/new',
+    getParentRoute: () => ProcurementProjectIdRoute,
+  } as any)
+const ProcurementProjectIdProductsProductIdEditRoute =
+  ProcurementProjectIdProductsProductIdEditRouteImport.update({
+    id: '/products/$productId/edit',
+    path: '/products/$productId/edit',
+    getParentRoute: () => ProcurementProjectIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -117,13 +162,20 @@ export interface FileRoutesByFullPath {
   '/leads/new': typeof LeadsNewRoute
   '/organizations/$id': typeof OrganizationsIdRouteWithChildren
   '/organizations/new': typeof OrganizationsNewRoute
+  '/procurement/$projectId': typeof ProcurementProjectIdRouteWithChildren
+  '/procurement/new': typeof ProcurementNewRoute
+  '/settings/exchange-rates': typeof SettingsExchangeRatesRoute
   '/contacts': typeof ContactsIndexRoute
   '/funnel': typeof FunnelIndexRoute
   '/leads': typeof LeadsIndexRoute
   '/organizations': typeof OrganizationsIndexRoute
+  '/procurement': typeof ProcurementIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/contacts/$id/edit': typeof ContactsIdEditRoute
   '/organizations/$id/edit': typeof OrganizationsIdEditRoute
+  '/procurement/$projectId/': typeof ProcurementProjectIdIndexRoute
+  '/procurement/$projectId/products/new': typeof ProcurementProjectIdProductsNewRoute
+  '/procurement/$projectId/products/$productId/edit': typeof ProcurementProjectIdProductsProductIdEditRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -135,13 +187,19 @@ export interface FileRoutesByTo {
   '/leads/new': typeof LeadsNewRoute
   '/organizations/$id': typeof OrganizationsIdRouteWithChildren
   '/organizations/new': typeof OrganizationsNewRoute
+  '/procurement/new': typeof ProcurementNewRoute
+  '/settings/exchange-rates': typeof SettingsExchangeRatesRoute
   '/contacts': typeof ContactsIndexRoute
   '/funnel': typeof FunnelIndexRoute
   '/leads': typeof LeadsIndexRoute
   '/organizations': typeof OrganizationsIndexRoute
+  '/procurement': typeof ProcurementIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/contacts/$id/edit': typeof ContactsIdEditRoute
   '/organizations/$id/edit': typeof OrganizationsIdEditRoute
+  '/procurement/$projectId': typeof ProcurementProjectIdIndexRoute
+  '/procurement/$projectId/products/new': typeof ProcurementProjectIdProductsNewRoute
+  '/procurement/$projectId/products/$productId/edit': typeof ProcurementProjectIdProductsProductIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -154,13 +212,20 @@ export interface FileRoutesById {
   '/leads/new': typeof LeadsNewRoute
   '/organizations/$id': typeof OrganizationsIdRouteWithChildren
   '/organizations/new': typeof OrganizationsNewRoute
+  '/procurement/$projectId': typeof ProcurementProjectIdRouteWithChildren
+  '/procurement/new': typeof ProcurementNewRoute
+  '/settings/exchange-rates': typeof SettingsExchangeRatesRoute
   '/contacts/': typeof ContactsIndexRoute
   '/funnel/': typeof FunnelIndexRoute
   '/leads/': typeof LeadsIndexRoute
   '/organizations/': typeof OrganizationsIndexRoute
+  '/procurement/': typeof ProcurementIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/contacts/$id/edit': typeof ContactsIdEditRoute
   '/organizations/$id/edit': typeof OrganizationsIdEditRoute
+  '/procurement/$projectId/': typeof ProcurementProjectIdIndexRoute
+  '/procurement/$projectId/products/new': typeof ProcurementProjectIdProductsNewRoute
+  '/procurement/$projectId/products/$productId/edit': typeof ProcurementProjectIdProductsProductIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -174,13 +239,20 @@ export interface FileRouteTypes {
     | '/leads/new'
     | '/organizations/$id'
     | '/organizations/new'
+    | '/procurement/$projectId'
+    | '/procurement/new'
+    | '/settings/exchange-rates'
     | '/contacts'
     | '/funnel'
     | '/leads'
     | '/organizations'
+    | '/procurement'
     | '/settings'
     | '/contacts/$id/edit'
     | '/organizations/$id/edit'
+    | '/procurement/$projectId/'
+    | '/procurement/$projectId/products/new'
+    | '/procurement/$projectId/products/$productId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -192,13 +264,19 @@ export interface FileRouteTypes {
     | '/leads/new'
     | '/organizations/$id'
     | '/organizations/new'
+    | '/procurement/new'
+    | '/settings/exchange-rates'
     | '/contacts'
     | '/funnel'
     | '/leads'
     | '/organizations'
+    | '/procurement'
     | '/settings'
     | '/contacts/$id/edit'
     | '/organizations/$id/edit'
+    | '/procurement/$projectId'
+    | '/procurement/$projectId/products/new'
+    | '/procurement/$projectId/products/$productId/edit'
   id:
     | '__root__'
     | '/'
@@ -210,13 +288,20 @@ export interface FileRouteTypes {
     | '/leads/new'
     | '/organizations/$id'
     | '/organizations/new'
+    | '/procurement/$projectId'
+    | '/procurement/new'
+    | '/settings/exchange-rates'
     | '/contacts/'
     | '/funnel/'
     | '/leads/'
     | '/organizations/'
+    | '/procurement/'
     | '/settings/'
     | '/contacts/$id/edit'
     | '/organizations/$id/edit'
+    | '/procurement/$projectId/'
+    | '/procurement/$projectId/products/new'
+    | '/procurement/$projectId/products/$productId/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -229,10 +314,14 @@ export interface RootRouteChildren {
   LeadsNewRoute: typeof LeadsNewRoute
   OrganizationsIdRoute: typeof OrganizationsIdRouteWithChildren
   OrganizationsNewRoute: typeof OrganizationsNewRoute
+  ProcurementProjectIdRoute: typeof ProcurementProjectIdRouteWithChildren
+  ProcurementNewRoute: typeof ProcurementNewRoute
+  SettingsExchangeRatesRoute: typeof SettingsExchangeRatesRoute
   ContactsIndexRoute: typeof ContactsIndexRoute
   FunnelIndexRoute: typeof FunnelIndexRoute
   LeadsIndexRoute: typeof LeadsIndexRoute
   OrganizationsIndexRoute: typeof OrganizationsIndexRoute
+  ProcurementIndexRoute: typeof ProcurementIndexRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
@@ -250,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/': {
+      id: '/procurement/'
+      path: '/procurement'
+      fullPath: '/procurement'
+      preLoaderRoute: typeof ProcurementIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizations/': {
@@ -278,6 +374,27 @@ declare module '@tanstack/react-router' {
       path: '/contacts'
       fullPath: '/contacts'
       preLoaderRoute: typeof ContactsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/exchange-rates': {
+      id: '/settings/exchange-rates'
+      path: '/settings/exchange-rates'
+      fullPath: '/settings/exchange-rates'
+      preLoaderRoute: typeof SettingsExchangeRatesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/new': {
+      id: '/procurement/new'
+      path: '/procurement/new'
+      fullPath: '/procurement/new'
+      preLoaderRoute: typeof ProcurementNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/procurement/$projectId': {
+      id: '/procurement/$projectId'
+      path: '/procurement/$projectId'
+      fullPath: '/procurement/$projectId'
+      preLoaderRoute: typeof ProcurementProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/organizations/new': {
@@ -336,6 +453,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/procurement/$projectId/': {
+      id: '/procurement/$projectId/'
+      path: '/'
+      fullPath: '/procurement/$projectId/'
+      preLoaderRoute: typeof ProcurementProjectIdIndexRouteImport
+      parentRoute: typeof ProcurementProjectIdRoute
+    }
     '/organizations/$id/edit': {
       id: '/organizations/$id/edit'
       path: '/edit'
@@ -349,6 +473,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/contacts/$id/edit'
       preLoaderRoute: typeof ContactsIdEditRouteImport
       parentRoute: typeof ContactsIdRoute
+    }
+    '/procurement/$projectId/products/new': {
+      id: '/procurement/$projectId/products/new'
+      path: '/products/new'
+      fullPath: '/procurement/$projectId/products/new'
+      preLoaderRoute: typeof ProcurementProjectIdProductsNewRouteImport
+      parentRoute: typeof ProcurementProjectIdRoute
+    }
+    '/procurement/$projectId/products/$productId/edit': {
+      id: '/procurement/$projectId/products/$productId/edit'
+      path: '/products/$productId/edit'
+      fullPath: '/procurement/$projectId/products/$productId/edit'
+      preLoaderRoute: typeof ProcurementProjectIdProductsProductIdEditRouteImport
+      parentRoute: typeof ProcurementProjectIdRoute
     }
   }
 }
@@ -377,6 +515,22 @@ const OrganizationsIdRouteWithChildren = OrganizationsIdRoute._addFileChildren(
   OrganizationsIdRouteChildren,
 )
 
+interface ProcurementProjectIdRouteChildren {
+  ProcurementProjectIdIndexRoute: typeof ProcurementProjectIdIndexRoute
+  ProcurementProjectIdProductsNewRoute: typeof ProcurementProjectIdProductsNewRoute
+  ProcurementProjectIdProductsProductIdEditRoute: typeof ProcurementProjectIdProductsProductIdEditRoute
+}
+
+const ProcurementProjectIdRouteChildren: ProcurementProjectIdRouteChildren = {
+  ProcurementProjectIdIndexRoute: ProcurementProjectIdIndexRoute,
+  ProcurementProjectIdProductsNewRoute: ProcurementProjectIdProductsNewRoute,
+  ProcurementProjectIdProductsProductIdEditRoute:
+    ProcurementProjectIdProductsProductIdEditRoute,
+}
+
+const ProcurementProjectIdRouteWithChildren =
+  ProcurementProjectIdRoute._addFileChildren(ProcurementProjectIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthSignInRoute: AuthSignInRoute,
@@ -387,10 +541,14 @@ const rootRouteChildren: RootRouteChildren = {
   LeadsNewRoute: LeadsNewRoute,
   OrganizationsIdRoute: OrganizationsIdRouteWithChildren,
   OrganizationsNewRoute: OrganizationsNewRoute,
+  ProcurementProjectIdRoute: ProcurementProjectIdRouteWithChildren,
+  ProcurementNewRoute: ProcurementNewRoute,
+  SettingsExchangeRatesRoute: SettingsExchangeRatesRoute,
   ContactsIndexRoute: ContactsIndexRoute,
   FunnelIndexRoute: FunnelIndexRoute,
   LeadsIndexRoute: LeadsIndexRoute,
   OrganizationsIndexRoute: OrganizationsIndexRoute,
+  ProcurementIndexRoute: ProcurementIndexRoute,
   SettingsIndexRoute: SettingsIndexRoute,
 }
 export const routeTree = rootRouteImport

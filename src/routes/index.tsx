@@ -1,15 +1,15 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery, useConvexAuth } from 'convex/react'
-import { api } from '../../convex/_generated/api'
-import { RedirectToSignIn, useUser } from '@clerk/tanstack-react-start'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useConvexAuth, useQuery } from 'convex/react'
 import {
-  Users,
-  Building2,
-  Target,
-  DollarSign,
   ArrowRight,
+  Building2,
+  DollarSign,
   Plus,
+  Target,
+  Users,
 } from 'lucide-react'
+import { RedirectToSignIn, useUser } from '@clerk/tanstack-react-start'
+import { api } from '~/convex/_generated/api'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -78,7 +78,7 @@ function DashboardContent() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">
-              Welcome back{user?.firstName ? `, ${user.firstName}` : ''}!
+              Welcome back{user.firstName ? `, ${user.firstName}` : ''}!
             </h1>
             <p className="text-muted-foreground">
               Here's an overview of your CRM activity
@@ -111,7 +111,7 @@ function DashboardContent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {contacts?.length ?? '—'}
+                {contacts.length}
               </div>
               <Link
                 to="/contacts"
@@ -131,7 +131,7 @@ function DashboardContent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                {organizations?.length ?? '—'}
+                {organizations.length}
               </div>
               <Link
                 to="/organizations"
@@ -150,7 +150,7 @@ function DashboardContent() {
               <Target className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{leadStats?.open ?? '—'}</div>
+              <div className="text-2xl font-bold">{leadStats?.open}</div>
               <Link
                 to="/leads"
                 className="text-xs text-primary hover:underline"
@@ -169,10 +169,10 @@ function DashboardContent() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">
-                ${leadStats?.totalExpectedValue?.toLocaleString() ?? '—'}
+                ${leadStats?.totalExpectedValue.toLocaleString() ?? '—'}
               </div>
               <p className="text-xs text-muted-foreground">
-                {leadStats?.conversionRate?.toFixed(1) ?? '—'}% conversion rate
+                {leadStats?.conversionRate.toFixed(1) ?? '—'}% conversion rate
               </p>
             </CardContent>
           </Card>
@@ -194,7 +194,7 @@ function DashboardContent() {
               {funnelData?.stages && funnelData.stages.length > 0 ? (
                 <div className="space-y-4">
                   {funnelData.stages.map((stage) => {
-                    const leads = funnelData.leadsByStage[stage._id] || []
+                    const leads = funnelData.leadsByStage[stage._id]
                     const total = leads.reduce(
                       (sum, l: any) => sum + (l.expectedValue || 0),
                       0
@@ -230,7 +230,7 @@ function DashboardContent() {
                                   Math.max(
                                     ...funnelData.stages.map(
                                       (s) =>
-                                        (funnelData.leadsByStage[s._id] || [])
+                                        (funnelData.leadsByStage[s._id])
                                           .length || 1
                                     )
                                   )) *
@@ -270,7 +270,7 @@ function DashboardContent() {
               </Link>
             </CardHeader>
             <CardContent>
-              {contacts && contacts.length > 0 ? (
+              {contacts.length > 0 ? (
                 <div className="space-y-3">
                   {contacts.slice(0, 5).map((contact) => (
                     <Link

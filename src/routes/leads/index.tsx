@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
+import { api } from '~/convex/_generated/api'
 import { Plus, Search, Target, DollarSign, Calendar, Building2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -149,7 +149,11 @@ function LeadsPage() {
         ) : (
           <div className="space-y-4">
             {leads.map((lead) => (
-              <Link key={lead._id} to={`/leads/${lead._id}` as string}>
+              <Link
+                key={lead._id}
+                to="/leads/$id"
+                params={{ id: lead._id }}
+              >
                 <Card className="hover:border-primary/50 transition-colors cursor-pointer">
                   <CardContent className="p-6">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

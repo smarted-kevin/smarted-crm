@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useQuery, useMutation } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
+import { Id } from '~/convex/_generated/dataModel'
 import { Plus, Settings, DollarSign, GripVertical } from 'lucide-react'
 import { useState, useRef } from 'react'
 
@@ -167,7 +167,8 @@ function FunnelPage() {
                         {leads.map((lead: any) => (
                           <Link
                             key={lead._id}
-                            to={`/leads/${lead._id}` as string}
+                            to="/leads/$id"
+                            params={{ id: lead._id }}
                             draggable={statusFilter === 'open'}
                             onDragStart={(e) => handleDragStart(e, lead._id)}
                             onDragEnd={handleDragEnd}

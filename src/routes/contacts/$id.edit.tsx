@@ -1,9 +1,9 @@
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
-import { useState, useEffect } from 'react'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -116,7 +116,8 @@ function EditContactPage() {
     <div className="p-6 lg:p-8 max-w-2xl mx-auto">
       <div className="mb-6">
         <Link
-          to={`/contacts/${id}` as string}
+          to="/contacts/$id"
+          params={{ id: contact._id }}
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -240,7 +241,7 @@ function EditContactPage() {
               <Button type="submit" disabled={isSubmitting} className="flex-1">
                 {isSubmitting ? 'Saving...' : 'Save Changes'}
               </Button>
-              <Link to={`/contacts/${id}` as string}>
+              <Link to="/contacts/$id" params={{ id }}>
                 <Button type="button" variant="outline">
                   Cancel
                 </Button>

@@ -1,13 +1,14 @@
 import { Link, useLocation } from '@tanstack/react-router'
 import {
-  Users,
   Building2,
-  Target,
   LayoutDashboard,
-  Settings,
   Menu,
+  Package,
+  Settings,
+  Target,
+  Users,
 } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -19,6 +20,7 @@ const navItems = [
   { href: '/contacts', label: 'Contacts', icon: Users },
   { href: '/organizations', label: 'Organizations', icon: Building2 },
   { href: '/leads', label: 'Leads', icon: Target },
+  { href: '/procurement', label: 'Procurement', icon: Package },
   { href: '/funnel', label: 'Sales Funnel', icon: Target },
   { href: '/settings', label: 'Settings', icon: Settings },
 ]
@@ -93,7 +95,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <NavLink
                   key={item.href}
                   {...item}
-                  isActive={location.pathname === item.href}
+                  isActive={
+                    item.href === '/procurement'
+                      ? location.pathname.startsWith('/procurement')
+                      : location.pathname === item.href
+                  }
                 />
               ))}
             </nav>
@@ -126,7 +132,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <NavLink
                       key={item.href}
                       {...item}
-                      isActive={location.pathname === item.href}
+                      isActive={
+                        item.href === '/procurement'
+                          ? location.pathname.startsWith('/procurement')
+                          : location.pathname === item.href
+                      }
                       onClick={() => setMobileOpen(false)}
                     />
                   ))}

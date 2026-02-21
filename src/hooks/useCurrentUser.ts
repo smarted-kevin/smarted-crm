@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useConvexAuth } from 'convex/react'
 import { useUser } from '@clerk/tanstack-react-start'
 import { useEffect } from 'react'
-import { api } from '../../convex/_generated/api'
+import { api } from '~/convex/_generated/api'
 
 /**
  * Hook to get the current user from Convex, syncing with Clerk.

@@ -1,17 +1,17 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useQuery, useMutation } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
+import { Link, Outlet, createFileRoute, useMatchRoute, useNavigate } from '@tanstack/react-router'
+import { useMutation, useQuery } from 'convex/react'
 import {
   ArrowLeft,
-  Mail,
-  Phone,
   Building2,
   Edit,
-  Trash2,
-  Target,
+  Mail,
+  Phone,
   Plus,
+  Target,
+  Trash2,
 } from 'lucide-react'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +38,8 @@ export const Route = createFileRoute('/contacts/$id')({
 function ContactDetailPage() {
   const { id } = Route.useParams()
   const navigate = useNavigate()
+  const matchRoute = useMatchRoute()
+  const isEditRoute = matchRoute({ to: '/contacts/$id/edit' })
   const contact = useQuery(api.contacts.getContact, {
     contactId: id as Id<'contacts'>,
   })
@@ -75,6 +77,10 @@ function ContactDetailPage() {
         </Card>
       </div>
     )
+  }
+
+  if (isEditRoute) {
+    return <Outlet />
   }
 
   return (
@@ -124,7 +130,7 @@ function ContactDetailPage() {
                     entityName={`${contact.firstName} ${contact.lastName}`}
                   />
                 )}
-                <Link to={`/contacts/${id}/edit` as string}>
+                <Link to="/contacts/$id/edit" params={{ id }}>
                   <Button variant="outline" size="sm">
                     <Edit className="mr-2 h-4 w-4" />
                     Edit
@@ -166,7 +172,7 @@ function ContactDetailPage() {
               <CardTitle className="text-lg">Contact Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {contact.emails && contact.emails.length > 0 && (
+              {contact.emails.length > 0 && (
                 <div>
                   <h4 className="text-sm font-medium text-muted-foreground mb-2">
                     Email Addresses
@@ -218,7 +224,8 @@ function ContactDetailPage() {
                     Organization
                   </h4>
                   <Link
-                    to={`/organizations/${contact.organization._id}` as string}
+                    to="/organizations/$id"
+                    params={{ id: contact.organization._id }}
                     className="flex items-center gap-2 text-sm hover:underline"
                   >
                     <Building2 className="h-4 w-4 text-muted-foreground" />
@@ -256,7 +263,7 @@ function ContactDetailPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-lg">Leads</CardTitle>
-              <Link to={`/leads/new?contactId=${contact._id}` as string}>
+              <Link to="/leads/new" search={{ contactId: contact._id }}>
                 <Button size="sm">
                   <Plus className="mr-2 h-4 w-4" />
                   New Lead
@@ -264,12 +271,13 @@ function ContactDetailPage() {
               </Link>
             </CardHeader>
             <CardContent>
-              {contact.leads && contact.leads.length > 0 ? (
+              {contact.leads.length > 0 ? (
                 <div className="space-y-3">
                   {contact.leads.map((lead) => (
                     <Link
                       key={lead._id}
-                      to={`/leads/${lead._id}` as string}
+                      to="/leads/$id"
+                      params={{ id: lead._id }}
                       className="block"
                     >
                       <div className="flex items-center justify-between p-3 rounded-lg border hover:border-primary/50 transition-colors">

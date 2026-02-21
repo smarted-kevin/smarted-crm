@@ -1,8 +1,8 @@
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
-import { useMutation } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
+import { useMutation } from 'convex/react'
 import { ArrowLeft } from 'lucide-react'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'

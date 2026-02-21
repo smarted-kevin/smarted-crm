@@ -1,17 +1,18 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useQuery, useMutation } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useMutation, useQuery } from 'convex/react'
 import {
   ArrowLeft,
-  Phone,
+  Edit,
   Globe,
   MapPin,
-  Edit,
+  Package,
+  Phone,
+  Plus,
   Trash2,
   Users,
-  Plus,
 } from 'lucide-react'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -38,6 +39,9 @@ function OrganizationDetailPage() {
   const { id } = Route.useParams()
   const navigate = useNavigate()
   const organization = useQuery(api.organizations.getOrganization, {
+    organizationId: id as Id<'organizations'>,
+  })
+  const procurementProjects = useQuery(api.procurement.listProjects, {
     organizationId: id as Id<'organizations'>,
   })
   const deleteOrganization = useMutation(api.organizations.deleteOrganization)
@@ -139,7 +143,7 @@ function OrganizationDetailPage() {
                     entityName={organization.name}
                   />
                 )}
-                <Link to={`/organizations/${id}/edit` as string}>
+                <Link to="/organizations/$id/edit" params={{ id }}>
                   <Button variant="outline" size="sm">
                     <Edit className="mr-2 h-4 w-4" />
                     Edit
@@ -261,7 +265,10 @@ function OrganizationDetailPage() {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle className="text-lg">Contacts</CardTitle>
-              <Link to={`/contacts/new?organizationId=${organization._id}` as string}>
+              <Link
+                to="/contacts/new"
+                search={{ organizationId: organization._id }}
+              >
                 <Button size="sm">
                   <Plus className="mr-2 h-4 w-4" />
                   Add Contact
@@ -274,7 +281,8 @@ function OrganizationDetailPage() {
                   {organization.contacts.map((contact) => (
                     <Link
                       key={contact._id}
-                      to={`/contacts/${contact._id}` as string}
+                      to="/contacts/$id"
+                      params={{ id: contact._id }}
                       className="block"
                     >
                       <div className="flex items-center justify-between p-3 rounded-lg border hover:border-primary/50 transition-colors">
@@ -316,6 +324,83 @@ function OrganizationDetailPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Procurement Projects */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-lg">Procurement Projects</CardTitle>
+            <Link to="/procurement">
+              <Button size="sm" variant="outline">
+                View All
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {procurementProjects === undefined ? (
+              <div className="text-center py-6 text-muted-foreground">
+                Loading...
+              </div>
+            ) : procurementProjects.length === 0 ? (
+              <div className="text-center py-6 text-muted-foreground">
+                <Package className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                <p className="text-sm mb-4">No procurement projects yet</p>
+                <Link to="/procurement/new">
+                  <Button size="sm">
+                    <Plus className="mr-2 h-4 w-4" />
+                    Create Project
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {procurementProjects.slice(0, 5).map((project) => (
+                  <Link
+                    key={project._id}
+                    to="/procurement/$projectId"
+                    params={{ projectId: project._id }}
+                    className="block"
+                  >
+                    <div className="flex items-center justify-between p-3 rounded-lg border hover:border-primary/50 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                          <Package className="h-4 w-4 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">{project.name}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {project.productCount} products
+                          </p>
+                        </div>
+                      </div>
+                      <Badge
+                        variant={
+                          project.status === 'active'
+                            ? 'default'
+                            : project.status === 'completed'
+                              ? 'secondary'
+                              : project.status === 'cancelled'
+                                ? 'destructive'
+                                : 'outline'
+                        }
+                      >
+                        {project.status}
+                      </Badge>
+                    </div>
+                  </Link>
+                ))}
+                {procurementProjects.length > 5 && (
+                  <div className="text-center pt-2">
+                    <Link to="/procurement">
+                      <Button variant="ghost" size="sm">
+                        View all {procurementProjects.length} projects
+                      </Button>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   )

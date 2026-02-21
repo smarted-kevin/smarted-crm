@@ -1,8 +1,17 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Plus, Search, Building2, Mail, Phone } from 'lucide-react'
 import { useState } from 'react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useQuery } from 'convex/react'
+import {
+  Building2,
+  LayoutGrid,
+  Mail,
+  Phone,
+  Plus,
+  Search,
+  Table as TableIcon,
+} from 'lucide-react'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,6 +24,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 
 export const Route = createFileRoute('/contacts/')({
   component: () => <ContactsPage />,
@@ -25,11 +42,16 @@ function ContactsPage() {
   const [typeFilter, setTypeFilter] = useState<'all' | 'school' | 'business'>(
     'all'
   )
+  const [organizationFilter, setOrganizationFilter] = useState<string>('all')
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
 
   const contacts = useQuery(api.contacts.listContacts, {
     type: typeFilter === 'all' ? undefined : typeFilter,
     search: search || undefined,
+    organizationId: organizationFilter === 'all' ? undefined : organizationFilter as Id<'organizations'>,
   })
+  const organizations = useQuery(api.organizations.listOrganizations, {})
+  const navigate = useNavigate()
 
   return (
     <div className="p-6 lg:p-8">
@@ -51,7 +73,7 @@ function ContactsPage() {
         </div>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-4">
+        <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
@@ -76,6 +98,40 @@ function ContactsPage() {
               <SelectItem value="business">Business</SelectItem>
             </SelectContent>
           </Select>
+          <Select
+            value={organizationFilter}
+            onValueChange={setOrganizationFilter}
+          >
+            <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectValue placeholder="Filter by organization" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Organizations</SelectItem>
+              {organizations?.map((org) => (
+                <SelectItem key={org._id} value={org._id}>
+                  {org.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="flex items-center gap-1 border rounded-md p-1">
+            <Button
+              variant={viewMode === 'cards' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('cards')}
+              aria-label="Card view"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </Button>
+            <Button
+              variant={viewMode === 'table' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setViewMode('table')}
+              aria-label="Table view"
+            >
+              <TableIcon className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         {/* Contact List */}
@@ -99,8 +155,10 @@ function ContactsPage() {
               </div>
               <h3 className="font-semibold mb-1">No contacts found</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                {search
-                  ? 'Try adjusting your search'
+                {search ||
+                organizationFilter !== 'all' ||
+                typeFilter !== 'all'
+                  ? 'Try adjusting your search or filters'
                   : 'Get started by adding your first contact'}
               </p>
               {!search && (
@@ -113,10 +171,71 @@ function ContactsPage() {
               )}
             </CardContent>
           </Card>
+        ) : viewMode === 'table' ? (
+          <Card>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Role</TableHead>
+                  <TableHead>Organization</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Visibility</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {contacts.map((contact) => (
+                  <TableRow
+                    key={contact._id}
+                    className="cursor-pointer"
+                    onClick={() => navigate({ to: '/contacts/$id', params: { id: contact._id } })}
+                  >
+                    <TableCell className="font-medium">
+                      {contact.firstName} {contact.lastName}
+                    </TableCell>
+                    <TableCell>{contact.role ?? '—'}</TableCell>
+                    <TableCell>
+                      {contact.organizationName ?? '—'}
+                    </TableCell>
+                    <TableCell>
+                      {contact.primaryEmail}
+                    </TableCell>
+                    <TableCell>{contact.phone ?? '—'}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          contact.type === 'school' ? 'default' : 'secondary'
+                        }
+                      >
+                        {contact.type}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          contact.visibility === 'public'
+                            ? 'outline'
+                            : 'destructive'
+                        }
+                      >
+                        {contact.visibility}
+                      </Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {contacts.map((contact) => (
-              <Link key={contact._id} to={`/contacts/${contact._id}` as string}>
+              <Link
+                key={contact._id}
+                to="/contacts/$id"
+                params={{ id: contact._id }}
+              >
                 <Card className="hover:border-primary/50 transition-colors cursor-pointer h-full">
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-3">

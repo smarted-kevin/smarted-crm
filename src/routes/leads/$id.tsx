@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useQuery, useMutation } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
+import { Id } from '~/convex/_generated/dataModel'
 import {
   ArrowLeft,
   DollarSign,
@@ -313,7 +313,8 @@ function LeadDetailPage() {
               {lead.contact ? (
                 <div className="space-y-4">
                   <Link
-                    to={`/contacts/${lead.contact._id}` as string}
+                    to="/contacts/$id"
+                    params={{ id: lead.contact._id }}
                     className="block p-4 rounded-lg border hover:border-primary/50 transition-colors"
                   >
                     <div className="flex items-center gap-3">
@@ -345,7 +346,8 @@ function LeadDetailPage() {
 
                   {lead.organization && (
                     <Link
-                      to={`/organizations/${lead.organization._id}` as string}
+                      to="/organizations/$id"
+                      params={{ id: lead.organization._id }}
                       className="block p-4 rounded-lg border hover:border-primary/50 transition-colors"
                     >
                       <div className="flex items-center gap-3">

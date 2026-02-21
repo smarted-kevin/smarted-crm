@@ -1,8 +1,8 @@
-import { createFileRoute } from '@tanstack/react-router'
-import { useQuery, useMutation } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
-import { Plus, Trash2, GripVertical, RotateCcw } from 'lucide-react'
+import { Link, createFileRoute } from '@tanstack/react-router'
+import { useMutation, useQuery } from 'convex/react'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
+import { Plus, Trash2, GripVertical, RotateCcw, ArrowRight, DollarSign } from 'lucide-react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -169,6 +169,33 @@ function SettingsPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Exchange Rates */}
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle>Exchange Rates</CardTitle>
+              <CardDescription>
+                Manage currency exchange rates for procurement projects
+              </CardDescription>
+            </div>
+            <Link to="/settings/exchange-rates">
+              <Button variant="outline" size="sm">
+                Manage Rates
+                <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <DollarSign className="h-4 w-4" />
+              <span>
+                Configure exchange rates to convert costs from various currencies
+                to Japanese Yen (JPY)
+              </span>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Funnel Stages */}
         <Card>

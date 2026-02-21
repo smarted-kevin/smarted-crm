@@ -1,9 +1,8 @@
-import { createFileRoute, Link } from '@tanstack/react-router'
-import { useQuery } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Plus, Search, Building2, Users, Globe } from 'lucide-react'
+import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-
+import { Building2, Globe, Plus, Search, Users } from 'lucide-react'
+import { useQuery } from 'convex/react'
+import { api } from '~/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -117,7 +116,11 @@ function OrganizationsPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {organizations.map((org) => (
-              <Link key={org._id} to={`/organizations/${org._id}` as string}>
+              <Link
+                key={org._id}
+                to="/organizations/$id"
+                params={{ id: org._id }}
+              >
                 <Card className="hover:border-primary/50 transition-colors cursor-pointer h-full">
                   <CardContent className="p-6">
                     <div className="flex items-start justify-between mb-3">

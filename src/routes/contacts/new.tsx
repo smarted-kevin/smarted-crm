@@ -1,10 +1,8 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
 import { useState } from 'react'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
-import { Link } from '@tanstack/react-router'
-
+import { api } from '~/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -37,7 +35,7 @@ function NewContactPage() {
   const [organizationId, setOrganizationId] = useState<string>('')
   const [isPublic, setIsPublic] = useState(true)
   const [emails, setEmails] = useState<
-    { email: string; label: string; isPrimary: boolean }[]
+    Array<{ email: string; label: string; isPrimary: boolean }>
   >([{ email: '', label: 'work', isPrimary: true }])
   const [isSubmitting, setIsSubmitting] = useState(false)
 

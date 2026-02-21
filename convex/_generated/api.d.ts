@@ -13,6 +13,7 @@ import type * as contacts from "../contacts.js";
 import type * as funnel from "../funnel.js";
 import type * as leads from "../leads.js";
 import type * as organizations from "../organizations.js";
+import type * as procurement from "../procurement.js";
 import type * as sharing from "../sharing.js";
 import type * as users from "../users.js";
 
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   funnel: typeof funnel;
   leads: typeof leads;
   organizations: typeof organizations;
+  procurement: typeof procurement;
   sharing: typeof sharing;
   users: typeof users;
 }>;

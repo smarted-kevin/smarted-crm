@@ -26,6 +26,7 @@ export const listContacts = query({
   args: {
     type: v.optional(v.union(v.literal('school'), v.literal('business'))),
     search: v.optional(v.string()),
+    organizationId: v.optional(v.id('organizations')),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity()
@@ -48,6 +49,13 @@ export const listContacts = query({
     // Filter by type if specified
     if (args.type) {
       contacts = contacts.filter((c) => c.type === args.type)
+    }
+
+    // Filter by organization if specified
+    if (args.organizationId) {
+      contacts = contacts.filter(
+        (c) => c.organizationId?.toString() === args.organizationId?.toString()
+      )
     }
 
     // Get contacts shared with user

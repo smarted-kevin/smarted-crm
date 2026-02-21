@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
-import { api } from '../../../convex/_generated/api'
-import { Id } from '../../../convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
+import { Id } from '~/convex/_generated/dataModel'
 import { useState, useEffect } from 'react'
 import { ArrowLeft } from 'lucide-react'
 
@@ -119,7 +119,8 @@ function EditOrganizationPage() {
     <div className="p-6 lg:p-8 max-w-2xl mx-auto">
       <div className="mb-6">
         <Link
-          to={`/organizations/${id}` as string}
+          to="/organizations/$id"
+          params={{ id }}
           className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
@@ -261,7 +262,7 @@ function EditOrganizationPage() {
               <Button type="submit" disabled={isSubmitting} className="flex-1">
                 {isSubmitting ? 'Saving...' : 'Save Changes'}
               </Button>
-              <Link to={`/organizations/${id}` as string}>
+              <Link to="/organizations/$id" params={{ id }}>
                 <Button type="button" variant="outline">
                   Cancel
                 </Button>

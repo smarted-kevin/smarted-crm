@@ -18,6 +18,12 @@ const userRole = v.union(
   v.literal('marketing'),
   v.literal('support')
 )
+const projectStatus = v.union(
+  v.literal('draft'),
+  v.literal('active'),
+  v.literal('completed'),
+  v.literal('cancelled')
+)
 
 export default defineSchema({
   // Company users synced from Clerk
@@ -128,4 +134,68 @@ export default defineSchema({
     .index('by_stage', ['stageId'])
     .index('by_status', ['status'])
     .index('by_owner_and_status', ['ownerId', 'status']),
+
+  // Procurement Projects - procurement projects for organizations
+  procurementProjects: defineTable({
+    name: v.string(),
+    organizationId: v.id('organizations'),
+    ownerId: v.id('users'),
+    status: projectStatus,
+    notes: v.optional(v.string()),
+    expectedDeliveryDate: v.optional(v.string()), // ISO date string
+  })
+    .index('by_organization', ['organizationId'])
+    .index('by_owner', ['ownerId'])
+    .index('by_status', ['status']),
+
+  // Procurement Products - products within a procurement project
+  procurementProducts: defineTable({
+    projectId: v.id('procurementProjects'),
+    name: v.string(),
+    sku: v.optional(v.string()),
+    description: v.optional(v.string()),
+    quantity: v.number(),
+    unitCost: v.number(), // in original currency
+    currency: v.string(), // USD, GBP, EUR, etc.
+    exchangeRateId: v.optional(v.id('exchangeRates')), // rate used for JPY conversion
+    unitCostJPY: v.number(), // calculated cost in JPY
+    weight: v.optional(v.number()), // kg
+    length: v.optional(v.number()), // cm
+    width: v.optional(v.number()), // cm
+    height: v.optional(v.number()), // cm
+    volumetricWeight: v.optional(v.number()), // calculated
+    shippingCost: v.number(), // calculated shipping cost in JPY
+    totalCost: v.number(), // unitCostJPY * quantity + shippingCost
+    sellingPrice: v.optional(v.number()),
+    margin: v.optional(v.number()), // calculated margin percentage
+    expectedMargin: v.optional(v.number()), // target margin percentage
+    notes: v.optional(v.string()),
+  })
+    .index('by_project', ['projectId'])
+    .index('by_sku', ['sku']),
+
+  // Exchange Rates - currency exchange rates to JPY (projectId null = global)
+  exchangeRates: defineTable({
+    projectId: v.optional(v.id('procurementProjects')),
+    fromCurrency: v.string(), // USD, GBP, EUR, etc.
+    toCurrency: v.string(), // always JPY
+    rate: v.number(), // conversion rate
+    effectiveDate: v.string(), // ISO date string
+    isActive: v.boolean(),
+  })
+    .index('by_currency', ['fromCurrency'])
+    .index('by_active', ['isActive'])
+    .index('by_currency_and_date', ['fromCurrency', 'effectiveDate'])
+    .index('by_project', ['projectId'])
+    .index('by_project_and_currency', ['projectId', 'fromCurrency']),
+
+  // Shipping Rates - shipping rate configuration
+  shippingRates: defineTable({
+    name: v.string(),
+    ratePerKg: v.number(), // JPY per kg
+    ratePerVolumetricKg: v.number(), // JPY per volumetric kg
+    minCharge: v.number(), // minimum shipping charge in JPY
+    isActive: v.boolean(),
+  })
+    .index('by_active', ['isActive']),
 })
