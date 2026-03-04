@@ -1,7 +1,8 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Building2, Globe, Plus, Search, Users } from 'lucide-react'
 import { useQuery } from 'convex/react'
+import { Building2, Globe, Plus, Search, Users } from 'lucide-react'
+import type { OrgContactType } from '@/lib/orgContactTypes'
 import { api } from '~/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,6 +15,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  
+  ORG_CONTACT_TYPES,
+  ORG_CONTACT_TYPE_LABELS,
+  formatOrgContactType,
+} from '@/lib/orgContactTypes'
 
 
 export const Route = createFileRoute('/organizations/')({
@@ -22,9 +29,7 @@ export const Route = createFileRoute('/organizations/')({
 
 function OrganizationsPage() {
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState<'all' | 'school' | 'business'>(
-    'all'
-  )
+  const [typeFilter, setTypeFilter] = useState<'all' | OrgContactType>('all')
 
   const organizations = useQuery(api.organizations.listOrganizations, {
     type: typeFilter === 'all' ? undefined : typeFilter,
@@ -39,7 +44,7 @@ function OrganizationsPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Organizations</h1>
             <p className="text-muted-foreground">
-              Manage schools and businesses
+              Manage organizations
             </p>
           </div>
           <Link to="/organizations/new">
@@ -63,17 +68,18 @@ function OrganizationsPage() {
           </div>
           <Select
             value={typeFilter}
-            onValueChange={(v) =>
-              setTypeFilter(v as 'all' | 'school' | 'business')
-            }
+            onValueChange={(v) => setTypeFilter(v as 'all' | OrgContactType)}
           >
             <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Filter by type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="school">School</SelectItem>
-              <SelectItem value="business">Business</SelectItem>
+              {ORG_CONTACT_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {ORG_CONTACT_TYPE_LABELS[t]}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -141,10 +147,8 @@ function OrganizationsPage() {
                     </div>
 
                     <div className="flex items-center gap-2 mb-3">
-                      <Badge
-                        variant={org.type === 'school' ? 'default' : 'secondary'}
-                      >
-                        {org.type}
+                      <Badge variant="secondary">
+                        {formatOrgContactType(org.type ?? '')}
                       </Badge>
                       <Badge
                         variant={

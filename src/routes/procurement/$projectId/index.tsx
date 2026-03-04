@@ -635,6 +635,7 @@ function ProjectDetailPage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead>Name</TableHead>
+                    <TableHead>Type</TableHead>
                     <TableHead>SKU</TableHead>
                     <TableHead className="text-right">Quantity</TableHead>
                     <TableHead className="text-right">Unit Cost</TableHead>
@@ -655,6 +656,9 @@ function ProjectDetailPage() {
                     <TableRow key={product._id}>
                       <TableCell className="font-medium">
                         {product.name}
+                      </TableCell>
+                      <TableCell className="capitalize">
+                        {(product as { type?: 'physical' | 'digital' }).type ?? 'physical'}
                       </TableCell>
                       <TableCell>{product.sku || '-'}</TableCell>
                       <TableCell className="text-right">

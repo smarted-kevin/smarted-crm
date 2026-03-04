@@ -1,9 +1,10 @@
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
-import { useMutation, useQuery } from 'convex/react'
-import { api } from '~/convex/_generated/api'
-import { Id } from '~/convex/_generated/dataModel'
-import { useState, useEffect } from 'react'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
+import { useMutation, useQuery } from 'convex/react'
+import type { OrgContactType } from '@/lib/orgContactTypes'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,10 @@ import {
 } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import {
+  ORG_CONTACT_TYPES,
+  ORG_CONTACT_TYPE_LABELS,
+} from '@/lib/orgContactTypes'
 
 export const Route = createFileRoute('/organizations/$id/edit')({
   component: () => <EditOrganizationPage />,
@@ -33,7 +38,7 @@ function EditOrganizationPage() {
   const updateOrganization = useMutation(api.organizations.updateOrganization)
 
   const [name, setName] = useState('')
-  const [type, setType] = useState<'school' | 'business'>('school')
+  const [type, setType] = useState<OrgContactType>('school')
   const [website, setWebsite] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
@@ -48,7 +53,11 @@ function EditOrganizationPage() {
   useEffect(() => {
     if (organization) {
       setName(organization.name)
-      setType(organization.type)
+      setType(
+        ORG_CONTACT_TYPES.includes(organization.type)
+          ? (organization.type)
+          : 'school'
+      )
       setWebsite(organization.website || '')
       setPhone(organization.phone || '')
       setAddress(organization.address || '')
@@ -149,14 +158,17 @@ function EditOrganizationPage() {
                 <Label htmlFor="type">Type</Label>
                 <Select
                   value={type}
-                  onValueChange={(v) => setType(v as 'school' | 'business')}
+                  onValueChange={(v) => setType(v as OrgContactType)}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="school">School</SelectItem>
-                    <SelectItem value="business">Business</SelectItem>
+                    {ORG_CONTACT_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {ORG_CONTACT_TYPE_LABELS[t]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

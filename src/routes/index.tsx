@@ -14,6 +14,7 @@ import { api } from '~/convex/_generated/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { formatOrgContactType } from '@/lib/orgContactTypes'
 
 export const Route = createFileRoute('/')({
   component: DashboardPage,
@@ -298,12 +299,8 @@ function DashboardContent() {
                             )}
                           </div>
                         </div>
-                        <Badge
-                          variant={
-                            contact.type === 'school' ? 'default' : 'secondary'
-                          }
-                        >
-                          {contact.type}
+                        <Badge variant="secondary">
+                          {formatOrgContactType(contact.type)}
                         </Badge>
                       </div>
                     </Link>

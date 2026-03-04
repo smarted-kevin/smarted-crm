@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/alert-dialog'
 
 import { ShareDialog } from '@/components/ShareDialog'
+import { formatOrgContactType } from '@/lib/orgContactTypes'
   
 export const Route = createFileRoute('/contacts/$id')({
   component: () => <ContactDetailPage />,
@@ -105,10 +106,8 @@ function ContactDetailPage() {
                   <h1 className="text-2xl font-bold">
                     {contact.firstName} {contact.lastName}
                   </h1>
-                  <Badge
-                    variant={contact.type === 'school' ? 'default' : 'secondary'}
-                  >
-                    {contact.type}
+                  <Badge variant="secondary">
+                    {formatOrgContactType(contact.type)}
                   </Badge>
                   <Badge
                     variant={

@@ -180,16 +180,16 @@ export const listProjects = query({
     // Get product counts and totals for each project
     const projectsWithDetails = await Promise.all(
       projects.map(async (project) => {
-        const products = await ctx.db
-          .query('procurementProducts')
+        const lineItems = await ctx.db
+          .query('projectProductLineItems')
           .withIndex('by_project', (q: any) => q.eq('projectId', project._id))
           .collect()
 
-        const totalCost = products.reduce(
+        const totalCost = lineItems.reduce(
           (sum, p) => sum + p.totalCost,
           0
         )
-        const totalShipping = products.reduce(
+        const totalShipping = lineItems.reduce(
           (sum, p) => sum + p.shippingCost,
           0
         )
@@ -199,7 +199,7 @@ export const listProjects = query({
 
         return {
           ...project,
-          productCount: products.length,
+          productCount: lineItems.length,
           totalCost,
           totalShipping,
           organization: organization
@@ -229,21 +229,52 @@ export const getProject = query({
       return null
     }
 
-    const products = await ctx.db
-      .query('procurementProducts')
+    const lineItems = await ctx.db
+      .query('projectProductLineItems')
       .withIndex('by_project', (q: any) => q.eq('projectId', args.projectId))
       .collect()
 
-    const totalCost = products.reduce((sum: number, p: any) => sum + p.totalCost, 0)
-    const totalShipping = products.reduce((sum: number, p: any) => sum + p.shippingCost, 0)
-    const totalSellingPrice = products.reduce(
+    // Join with products for name, sku, description
+    const products = await Promise.all(
+      lineItems.map(async (item) => {
+        const product = await ctx.db.get(item.productId)
+        return {
+          _id: item._id,
+          productId: item.productId,
+          type: product?.type ?? 'physical',
+          name: product?.name ?? item._id,
+          sku: product?.sku,
+          description: product?.description,
+          quantity: item.quantity,
+          unitCost: item.unitCost,
+          currency: item.currency,
+          exchangeRateId: item.exchangeRateId,
+          unitCostJPY: item.unitCostJPY,
+          weight: item.weight ?? product?.weight,
+          length: item.length ?? product?.length,
+          width: item.width ?? product?.width,
+          height: item.height ?? product?.height,
+          volumetricWeight: item.volumetricWeight,
+          shippingCost: item.shippingCost,
+          totalCost: item.totalCost,
+          sellingPrice: item.sellingPrice,
+          margin: item.margin,
+          expectedMargin: item.expectedMargin,
+          notes: item.notes,
+        }
+      })
+    )
+
+    const totalCost = lineItems.reduce((sum: number, p: any) => sum + p.totalCost, 0)
+    const totalShipping = lineItems.reduce((sum: number, p: any) => sum + p.shippingCost, 0)
+    const totalSellingPrice = lineItems.reduce(
       (sum: number, p: any) => sum + (p.sellingPrice || 0) * p.quantity,
       0 as number
     )
     const averageMargin =
-      products.length > 0
-        ? products.reduce((sum: number, p: any) => sum + (p.margin || 0), 0) /
-          products.length
+      lineItems.length > 0
+        ? lineItems.reduce((sum: number, p: any) => sum + (p.margin || 0), 0) /
+          lineItems.length
         : 0
 
     return {
@@ -254,7 +285,7 @@ export const getProject = query({
         totalShipping,
         totalSellingPrice,
         averageMargin,
-        productCount: products.length,
+        productCount: lineItems.length,
       },
     }
   },
@@ -394,7 +425,7 @@ export const updateProject = mutation({
 
     const { projectId, ...updates } = args
     const filteredUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, v]: [string, any]) => v !== undefined)
+      Object.entries(updates).filter(([, val]: [string, unknown]) => val !== undefined)
     )
 
     await ctx.db.patch(projectId, filteredUpdates)
@@ -419,14 +450,14 @@ export const deleteProject = mutation({
       throw new Error('Only the owner can delete this project')
     }
 
-    // Delete all products
-    const products = await ctx.db
-      .query('procurementProducts')
+    // Delete all line items (products remain in org catalog)
+    const lineItems = await ctx.db
+      .query('projectProductLineItems')
       .withIndex('by_project', (q: any) => q.eq('projectId', args.projectId))
       .collect()
 
-    for (const product of products) {
-      await ctx.db.delete(product._id)
+    for (const item of lineItems) {
+      await ctx.db.delete(item._id)
     }
 
     await ctx.db.delete(args.projectId)
@@ -434,10 +465,12 @@ export const deleteProject = mutation({
   },
 })
 
-// Add product to project
+// Add product to project (creates/finds product in org catalog, then adds line item)
 export const addProduct = mutation({
   args: {
     projectId: v.id('procurementProjects'),
+    organizationId: v.id('organizations'), // organization the product belongs to
+    type: v.optional(v.union(v.literal('physical'), v.literal('digital'))),
     name: v.string(),
     sku: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -470,6 +503,48 @@ export const addProduct = mutation({
       )
     }
 
+    // Create or find product in organization catalog
+    let productId: Id<'products'>
+    const existingProducts = await ctx.db
+      .query('products')
+      .withIndex('by_organization', (q: any) =>
+        q.eq('organizationId', args.organizationId)
+      )
+      .collect()
+
+    const existing = existingProducts.find(
+      (p: any) =>
+        p.name === args.name &&
+        (args.sku ? p.sku === args.sku : !p.sku)
+    )
+
+    if (existing) {
+      productId = existing._id
+      // Optionally update type/description/dimensions if provided and product has none
+      const updates: Record<string, any> = {}
+      if (args.type !== undefined && existing.type === undefined) updates.type = args.type
+      if (args.description && !existing.description) updates.description = args.description
+      if (args.weight !== undefined && existing.weight === undefined) updates.weight = args.weight
+      if (args.length !== undefined && existing.length === undefined) updates.length = args.length
+      if (args.width !== undefined && existing.width === undefined) updates.width = args.width
+      if (args.height !== undefined && existing.height === undefined) updates.height = args.height
+      if (Object.keys(updates).length > 0) {
+        await ctx.db.patch(productId, updates)
+      }
+    } else {
+      productId = await ctx.db.insert('products', {
+        organizationId: args.organizationId,
+        type: args.type ?? 'physical',
+        name: args.name,
+        sku: args.sku,
+        description: args.description,
+        weight: args.weight,
+        length: args.length,
+        width: args.width,
+        height: args.height,
+      })
+    }
+
     // Calculate unit cost in JPY
     const unitCostJPY = await convertToJPY(
       ctx,
@@ -478,9 +553,9 @@ export const addProduct = mutation({
       args.exchangeRateId
     )
 
-    // Calculate volumetric weight if dimensions provided
+    // Calculate volumetric weight if dimensions provided (physical products only)
     let volumetricWeight: number | undefined
-    if (args.length && args.width && args.height) {
+    if (args.type !== 'digital' && args.length && args.width && args.height) {
       volumetricWeight = calculateVolumetricWeight(
         args.length,
         args.width,
@@ -488,12 +563,15 @@ export const addProduct = mutation({
       )
     }
 
-    // Calculate shipping cost
-    const shippingCost = await calculateShippingCost(
-      ctx,
-      args.weight,
-      volumetricWeight
-    )
+    // Calculate shipping cost (digital products have no shipping)
+    const shippingCost =
+      args.type === 'digital'
+        ? 0
+        : await calculateShippingCost(
+            ctx,
+            args.weight,
+            volumetricWeight
+          )
 
     // Calculate total cost
     const totalCost = unitCostJPY * args.quantity + shippingCost
@@ -506,11 +584,9 @@ export const addProduct = mutation({
       margin = calculateMargin(totalCost, sellingPrice)
     }
 
-    return await ctx.db.insert('procurementProducts', {
+    return await ctx.db.insert('projectProductLineItems', {
       projectId: args.projectId,
-      name: args.name,
-      sku: args.sku,
-      description: args.description,
+      productId,
       quantity: args.quantity,
       unitCost: args.unitCost,
       currency: args.currency,
@@ -531,10 +607,11 @@ export const addProduct = mutation({
   },
 })
 
-// Update product
+// Update line item (and optionally product catalog)
 export const updateProduct = mutation({
   args: {
-    productId: v.id('procurementProducts'),
+    productId: v.id('projectProductLineItems'), // line item id
+    type: v.optional(v.union(v.literal('physical'), v.literal('digital'))),
     name: v.optional(v.string()),
     sku: v.optional(v.string()),
     description: v.optional(v.string()),
@@ -553,18 +630,35 @@ export const updateProduct = mutation({
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
 
-    const product = await ctx.db.get(args.productId)
-    if (!product) {
-      throw new Error('Product not found')
+    const lineItem = await ctx.db.get(args.productId)
+    if (!lineItem) {
+      throw new Error('Line item not found')
     }
 
-    const project = await ctx.db.get(product.projectId)
+    const project = await ctx.db.get(lineItem.projectId)
     if (!project) {
       throw new Error('Project not found')
     }
 
     if (project.ownerId !== userId) {
       throw new Error('Only the owner can edit products in this project')
+    }
+
+    // Update product catalog if name/sku/description changed
+    const catalogProduct = await ctx.db.get(lineItem.productId)
+    if (catalogProduct && (args.type !== undefined || args.name !== undefined || args.sku !== undefined || args.description !== undefined)) {
+      const productUpdates: Record<string, any> = {}
+      if (args.type !== undefined) productUpdates.type = args.type
+      if (args.name !== undefined) productUpdates.name = args.name
+      if (args.sku !== undefined) productUpdates.sku = args.sku
+      if (args.description !== undefined) productUpdates.description = args.description
+      if (args.weight !== undefined && catalogProduct.weight === undefined) productUpdates.weight = args.weight
+      if (args.length !== undefined && catalogProduct.length === undefined) productUpdates.length = args.length
+      if (args.width !== undefined && catalogProduct.width === undefined) productUpdates.width = args.width
+      if (args.height !== undefined && catalogProduct.height === undefined) productUpdates.height = args.height
+      if (Object.keys(productUpdates).length > 0) {
+        await ctx.db.patch(lineItem.productId, productUpdates)
+      }
     }
 
     // Recalculate if cost-related fields changed
@@ -578,23 +672,23 @@ export const updateProduct = mutation({
       args.width !== undefined ||
       args.height !== undefined
 
-    let unitCostJPY = product.unitCostJPY
-    let shippingCost = product.shippingCost
-    let totalCost = product.totalCost
-    let volumetricWeight = product.volumetricWeight
-    let margin = product.margin
-    let sellingPrice = args.sellingPrice ?? product.sellingPrice
+    let unitCostJPY = lineItem.unitCostJPY
+    let shippingCost = lineItem.shippingCost
+    let totalCost = lineItem.totalCost
+    let volumetricWeight = lineItem.volumetricWeight
+    let margin = lineItem.margin
+    let sellingPrice = args.sellingPrice ?? lineItem.sellingPrice
 
     if (needsRecalculation) {
-      const finalUnitCost = args.unitCost ?? product.unitCost
-      const finalCurrency = args.currency ?? product.currency
+      const finalUnitCost = args.unitCost ?? lineItem.unitCost
+      const finalCurrency = args.currency ?? lineItem.currency
       const finalExchangeRateId =
-        args.exchangeRateId ?? product.exchangeRateId
-      const finalQuantity = args.quantity ?? product.quantity
-      const finalWeight = args.weight ?? product.weight
-      const finalLength = args.length ?? product.length
-      const finalWidth = args.width ?? product.width
-      const finalHeight = args.height ?? product.height
+        args.exchangeRateId ?? lineItem.exchangeRateId
+      const finalQuantity = args.quantity ?? lineItem.quantity
+      const finalWeight = args.weight ?? lineItem.weight ?? catalogProduct?.weight
+      const finalLength = args.length ?? lineItem.length ?? catalogProduct?.length
+      const finalWidth = args.width ?? lineItem.width ?? catalogProduct?.width
+      const finalHeight = args.height ?? lineItem.height ?? catalogProduct?.height
 
       if (finalCurrency !== 'JPY' && !finalExchangeRateId) {
         throw new Error(
@@ -610,8 +704,10 @@ export const updateProduct = mutation({
         finalExchangeRateId
       )
 
-      // Recalculate volumetric weight
-      if (finalLength && finalWidth && finalHeight) {
+      const effectiveType = args.type ?? catalogProduct?.type ?? 'physical'
+
+      // Recalculate volumetric weight (physical products only)
+      if (effectiveType !== 'digital' && finalLength && finalWidth && finalHeight) {
         volumetricWeight = calculateVolumetricWeight(
           finalLength,
           finalWidth,
@@ -619,8 +715,11 @@ export const updateProduct = mutation({
         )
       }
 
-      // Recalculate shipping
-      shippingCost = await calculateShippingCost(ctx, finalWeight, volumetricWeight)
+      // Recalculate shipping (digital products have no shipping)
+      shippingCost =
+        effectiveType === 'digital'
+          ? 0
+          : await calculateShippingCost(ctx, finalWeight, volumetricWeight)
 
       // Recalculate total cost
       totalCost = unitCostJPY * finalQuantity + shippingCost
@@ -637,13 +736,23 @@ export const updateProduct = mutation({
       margin = calculateMargin(totalCost, args.sellingPrice)
     }
 
-    const { productId, ...updates } = args
+    const { productId: _lineItemId, ...updates } = args
     const filteredUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, v]: [string, any]) => v !== undefined)
+      Object.entries(updates).filter(([, val]: [string, unknown]) => val !== undefined)
+    )
+
+    // Only patch line item fields (not product catalog fields)
+    const lineItemPatchFields = [
+      'quantity', 'unitCost', 'currency', 'exchangeRateId',
+      'weight', 'length', 'width', 'height',
+      'sellingPrice', 'expectedMargin', 'notes'
+    ]
+    const lineItemUpdates = Object.fromEntries(
+      Object.entries(filteredUpdates).filter(([k]) => lineItemPatchFields.includes(k))
     )
 
     const patchData: Record<string, any> = {
-      ...filteredUpdates,
+      ...lineItemUpdates,
       unitCostJPY,
       shippingCost,
       totalCost,
@@ -652,11 +761,11 @@ export const updateProduct = mutation({
       sellingPrice,
     }
     if (needsRecalculation) {
-      const finalCurrency = args.currency ?? product.currency
+      const finalCurrency = args.currency ?? lineItem.currency
       patchData.exchangeRateId =
         finalCurrency === 'JPY'
           ? undefined
-          : args.exchangeRateId ?? product.exchangeRateId
+          : args.exchangeRateId ?? lineItem.exchangeRateId
     } else if (args.exchangeRateId !== undefined) {
       patchData.exchangeRateId = args.exchangeRateId
     }
@@ -667,20 +776,20 @@ export const updateProduct = mutation({
   },
 })
 
-// Remove product
+// Remove product from project (deletes line item, product stays in catalog)
 export const removeProduct = mutation({
   args: {
-    productId: v.id('procurementProducts'),
+    productId: v.id('projectProductLineItems'), // line item id
   },
   handler: async (ctx, args) => {
     const userId = await getCurrentUserId(ctx)
 
-    const product = await ctx.db.get(args.productId)
-    if (!product) {
-      throw new Error('Product not found')
+    const lineItem = await ctx.db.get(args.productId)
+    if (!lineItem) {
+      throw new Error('Line item not found')
     }
 
-    const project = await ctx.db.get(product.projectId)
+    const project = await ctx.db.get(lineItem.projectId)
     if (!project) {
       throw new Error('Project not found')
     }
@@ -700,6 +809,7 @@ export const importProductsFromCSV = mutation({
     projectId: v.id('procurementProjects'),
     products: v.array(
       v.object({
+        type: v.optional(v.union(v.literal('physical'), v.literal('digital'))),
         name: v.string(),
         sku: v.optional(v.string()),
         description: v.optional(v.string()),
@@ -735,11 +845,18 @@ export const importProductsFromCSV = mutation({
       throw new Error('Only the owner can import products to this project')
     }
 
-    const productIds = []
+    const lineItemIds: Array<Id<'projectProductLineItems'>> = []
     const rateMap: Record<string, Id<'exchangeRates'>> = {}
     for (const item of args.exchangeRateByCurrency ?? []) {
       rateMap[item.currency] = item.exchangeRateId
     }
+
+    const existingProducts = await ctx.db
+      .query('products')
+      .withIndex('by_organization', (q: any) =>
+        q.eq('organizationId', project.organizationId)
+      )
+      .collect()
 
     for (const productData of args.products) {
       const exchangeRateId =
@@ -753,6 +870,30 @@ export const importProductsFromCSV = mutation({
         )
       }
 
+      // Create or find product in org catalog
+      const existing = existingProducts.find(
+        (p: any) =>
+          p.name === productData.name &&
+          (productData.sku ? p.sku === productData.sku : !p.sku)
+      )
+      let productId: Id<'products'>
+      if (existing) {
+        productId = existing._id
+      } else {
+        productId = await ctx.db.insert('products', {
+          organizationId: project.organizationId,
+          type: productData.type ?? 'physical',
+          name: productData.name,
+          sku: productData.sku,
+          description: productData.description,
+          weight: productData.weight,
+          length: productData.length,
+          width: productData.width,
+          height: productData.height,
+        })
+        existingProducts.push({ _id: productId, name: productData.name, sku: productData.sku } as any)
+      }
+
       // Calculate unit cost in JPY
       const unitCostJPY = await convertToJPY(
         ctx,
@@ -761,9 +902,12 @@ export const importProductsFromCSV = mutation({
         exchangeRateId
       )
 
-      // Calculate volumetric weight if dimensions provided
+      const productType = productData.type ?? 'physical'
+
+      // Calculate volumetric weight if dimensions provided (physical products only)
       let volumetricWeight: number | undefined
       if (
+        productType !== 'digital' &&
         productData.length &&
         productData.width &&
         productData.height
@@ -775,12 +919,15 @@ export const importProductsFromCSV = mutation({
         )
       }
 
-      // Calculate shipping cost
-      const shippingCost = await calculateShippingCost(
-        ctx,
-        productData.weight,
-        volumetricWeight
-      )
+      // Calculate shipping cost (digital products have no shipping)
+      const shippingCost =
+        productType === 'digital'
+          ? 0
+          : await calculateShippingCost(
+              ctx,
+              productData.weight,
+              volumetricWeight
+            )
 
       // Calculate total cost
       const totalCost = unitCostJPY * productData.quantity + shippingCost
@@ -796,11 +943,9 @@ export const importProductsFromCSV = mutation({
         margin = calculateMargin(totalCost, sellingPrice)
       }
 
-      const productId = await ctx.db.insert('procurementProducts', {
+      const lineItemId = await ctx.db.insert('projectProductLineItems', {
         projectId: args.projectId,
-        name: productData.name,
-        sku: productData.sku,
-        description: productData.description,
+        productId,
         quantity: productData.quantity,
         unitCost: productData.unitCost,
         currency: productData.currency,
@@ -819,10 +964,10 @@ export const importProductsFromCSV = mutation({
         notes: productData.notes,
       })
 
-      productIds.push(productId)
+      lineItemIds.push(lineItemId)
     }
 
-    return productIds
+    return lineItemIds
   },
 })
 
@@ -976,51 +1121,62 @@ export const recalculateProjectTotals = mutation({
       throw new Error('Only the owner can recalculate totals for this project')
     }
 
-    const products = await ctx.db
-      .query('procurementProducts')
+    const lineItems = await ctx.db
+      .query('projectProductLineItems')
       .withIndex('by_project', (q: any) => q.eq('projectId', args.projectId))
       .collect()
 
-    for (const product of products) {
-      // Recalculate unit cost in JPY (use product's exchangeRateId when present)
+    for (const item of lineItems) {
+      const product = await ctx.db.get(item.productId)
+      const productType = product?.type ?? 'physical'
+
+      // Recalculate unit cost in JPY (use line item's exchangeRateId when present)
       const unitCostJPY = await convertToJPY(
         ctx,
-        product.unitCost,
-        product.currency,
-        product.exchangeRateId
+        item.unitCost,
+        item.currency,
+        item.exchangeRateId
       )
 
-      // Recalculate volumetric weight
+      // Recalculate volumetric weight (physical products only)
       let volumetricWeight: number | undefined
-      if (product.length && product.width && product.height) {
+      if (
+        productType !== 'digital' &&
+        item.length &&
+        item.width &&
+        item.height
+      ) {
         volumetricWeight = calculateVolumetricWeight(
-          product.length,
-          product.width,
-          product.height
+          item.length,
+          item.width,
+          item.height
         )
       }
 
-      // Recalculate shipping
-      const shippingCost = await calculateShippingCost(
-        ctx,
-        product.weight,
-        volumetricWeight
-      )
+      // Recalculate shipping (digital products have no shipping)
+      const shippingCost =
+        productType === 'digital'
+          ? 0
+          : await calculateShippingCost(
+              ctx,
+              item.weight,
+              volumetricWeight
+            )
 
       // Recalculate total cost
-      const totalCost = unitCostJPY * product.quantity + shippingCost
+      const totalCost = unitCostJPY * item.quantity + shippingCost
 
       // Recalculate selling price and margin if expected margin set
-      let sellingPrice = product.sellingPrice
-      let margin = product.margin
-      if (product.expectedMargin !== undefined) {
-        sellingPrice = adjustPriceForMargin(totalCost, product.expectedMargin)
+      let sellingPrice = item.sellingPrice
+      let margin = item.margin
+      if (item.expectedMargin !== undefined) {
+        sellingPrice = adjustPriceForMargin(totalCost, item.expectedMargin)
         margin = calculateMargin(totalCost, sellingPrice)
       } else if (sellingPrice !== undefined) {
         margin = calculateMargin(totalCost, sellingPrice)
       }
 
-      await ctx.db.patch(product._id, {
+      await ctx.db.patch(item._id, {
         unitCostJPY,
         shippingCost,
         totalCost,

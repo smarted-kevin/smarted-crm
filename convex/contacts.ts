@@ -1,6 +1,13 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
+
+const contactTypeFilter = v.optional(v.union(
+  v.literal('school'),  
+  v.literal('vendor'),
+  v.literal('business_partner'),
+  v.literal('logistics')
+))
 
 // Helper to get current user ID
 async function getCurrentUserId(ctx: any): Promise<Id<'users'>> {
@@ -24,7 +31,7 @@ async function getCurrentUserId(ctx: any): Promise<Id<'users'>> {
 // List contacts visible to current user
 export const listContacts = query({
   args: {
-    type: v.optional(v.union(v.literal('school'), v.literal('business'))),
+    type: v.optional(contactTypeFilter),
     search: v.optional(v.string()),
     organizationId: v.optional(v.id('organizations')),
   },
@@ -183,7 +190,7 @@ export const createContact = mutation({
   args: {
     firstName: v.string(),
     lastName: v.string(),
-    type: v.union(v.literal('school'), v.literal('business')),
+    type: contactTypeFilter,
     role: v.optional(v.string()),
     phone: v.optional(v.string()),
     notes: v.optional(v.string()),
@@ -223,13 +230,72 @@ export const createContact = mutation({
   },
 })
 
+// Import contacts from CSV
+export const importContactsFromCSV = mutation({
+  args: {
+    contacts: v.array(
+      v.object({
+        firstName: v.string(),
+        lastName: v.string(),
+        type: contactTypeFilter,
+        role: v.optional(v.string()),
+        phone: v.optional(v.string()),
+        notes: v.optional(v.string()),
+        organizationId: v.optional(v.id('organizations')),
+        visibility: v.optional(v.union(v.literal('public'), v.literal('private'))),
+        emails: v.optional(
+          v.array(
+            v.object({
+              email: v.string(),
+              isPrimary: v.boolean(),
+              label: v.optional(v.string()),
+            })
+          )
+        ),
+      })
+    ),
+  },
+  handler: async (ctx, args) => {
+    const userId = await getCurrentUserId(ctx)
+
+    const contactIds: Id<'contacts'>[] = []
+
+    for (const contactData of args.contacts) {
+      const contactId = await ctx.db.insert('contacts', {
+        firstName: contactData.firstName,
+        lastName: contactData.lastName,
+        type: contactData.type,
+        role: contactData.role,
+        phone: contactData.phone,
+        notes: contactData.notes,
+        organizationId: contactData.organizationId,
+        ownerId: userId,
+        visibility: contactData.visibility ?? 'public',
+      })
+
+      if (contactData.emails && contactData.emails.length > 0) {
+        for (const emailData of contactData.emails) {
+          await ctx.db.insert('contactEmails', {
+            contactId,
+            ...emailData,
+          })
+        }
+      }
+
+      contactIds.push(contactId)
+    }
+
+    return contactIds
+  },
+})
+
 // Update contact
 export const updateContact = mutation({
   args: {
     contactId: v.id('contacts'),
     firstName: v.optional(v.string()),
     lastName: v.optional(v.string()),
-    type: v.optional(v.union(v.literal('school'), v.literal('business'))),
+    type: v.optional(contactTypeFilter),
     role: v.optional(v.string()),
     phone: v.optional(v.string()),
     notes: v.optional(v.string()),
@@ -250,7 +316,7 @@ export const updateContact = mutation({
 
     const { contactId, ...updates } = args
     const filteredUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, v]) => v !== undefined)
+      Object.entries(updates).filter(([, val]: [string, unknown]) => val !== undefined)
     )
 
     await ctx.db.patch(contactId, filteredUpdates)

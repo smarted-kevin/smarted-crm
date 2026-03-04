@@ -30,6 +30,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { ShareDialog } from '@/components/ShareDialog'
+import { formatOrgContactType } from '@/lib/orgContactTypes'
 
 export const Route = createFileRoute('/organizations/$id')({
   component: () => <OrganizationDetailPage />,
@@ -111,12 +112,8 @@ function OrganizationDetailPage() {
               <div>
                 <div className="flex items-center gap-3 mb-2">
                   <h1 className="text-2xl font-bold">{organization.name}</h1>
-                  <Badge
-                    variant={
-                      organization.type === 'school' ? 'default' : 'secondary'
-                    }
-                  >
-                    {organization.type}
+                  <Badge variant="secondary">
+                    {formatOrgContactType(organization.type ?? '')}
                   </Badge>
                   <Badge
                     variant={
@@ -276,7 +273,7 @@ function OrganizationDetailPage() {
               </Link>
             </CardHeader>
             <CardContent>
-              {organization.contacts && organization.contacts.length > 0 ? (
+              {organization.contacts.length > 0 ? (
                 <div className="space-y-3">
                   {organization.contacts.map((contact) => (
                     <Link
@@ -304,12 +301,8 @@ function OrganizationDetailPage() {
                             )}
                           </div>
                         </div>
-                        <Badge
-                          variant={
-                            contact.type === 'school' ? 'default' : 'secondary'
-                          }
-                        >
-                          {contact.type}
+                        <Badge variant="secondary">
+                          {formatOrgContactType(contact.type ?? '')}
                         </Badge>
                       </div>
                     </Link>

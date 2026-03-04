@@ -2,8 +2,18 @@ import { defineSchema, defineTable } from 'convex/server'
 import { v } from 'convex/values'
 
 // Reusable validators
-const contactType = v.union(v.literal('school'), v.literal('business'))
-const organizationType = v.union(v.literal('school'), v.literal('business'))
+const contactType = v.optional(v.union(
+  v.literal('school'),
+  v.literal('vendor'),
+  v.literal('business_partner'),
+  v.literal('logistics')
+))
+const organizationType = v.optional(v.union(
+  v.literal('school'),
+  v.literal('vendor'),
+  v.literal('business_partner'),
+  v.literal('logistics')
+))
 const visibility = v.union(v.literal('public'), v.literal('private'))
 const leadStatus = v.union(
   v.literal('open'),
@@ -24,6 +34,10 @@ const projectStatus = v.union(
   v.literal('completed'),
   v.literal('cancelled')
 )
+const productType = v.union(
+  v.literal('physical'),
+  v.literal('digital')
+)
 
 export default defineSchema({
   // Company users synced from Clerk
@@ -39,7 +53,7 @@ export default defineSchema({
     .index('by_clerk_id', ['clerkId'])
     .index('by_email', ['email']),
 
-  // Contacts - potential customers (teachers, school admins, business contacts)
+  // Contacts - potential customers (teachers, school admins, vendors, etc.)
   contacts: defineTable({
     firstName: v.string(),
     lastName: v.string(),
@@ -66,7 +80,7 @@ export default defineSchema({
     .index('by_contact', ['contactId'])
     .index('by_email', ['email']),
 
-  // Organizations - schools or businesses
+  // Organizations - schools, vendors, business partners, logistics
   organizations: defineTable({
     name: v.string(),
     type: organizationType,
@@ -148,21 +162,34 @@ export default defineSchema({
     .index('by_owner', ['ownerId'])
     .index('by_status', ['status']),
 
-  // Procurement Products - products within a procurement project
-  procurementProducts: defineTable({
-    projectId: v.id('procurementProjects'),
+  // Products - organization-level product catalog (avoids redundancy across projects)
+  products: defineTable({
+    organizationId: v.id('organizations'),
+    type: v.optional(productType), // physical or digital
     name: v.string(),
     sku: v.optional(v.string()),
     description: v.optional(v.string()),
+    weight: v.optional(v.number()), // kg
+    length: v.optional(v.number()), // cm
+    width: v.optional(v.number()), // cm
+    height: v.optional(v.number()), // cm
+  })
+    .index('by_organization', ['organizationId'])
+    .index('by_organization_and_sku', ['organizationId', 'sku']),
+
+  // Project Product Line Items - links products to projects with project-specific pricing
+  projectProductLineItems: defineTable({
+    projectId: v.id('procurementProjects'),
+    productId: v.id('products'),
     quantity: v.number(),
     unitCost: v.number(), // in original currency
     currency: v.string(), // USD, GBP, EUR, etc.
     exchangeRateId: v.optional(v.id('exchangeRates')), // rate used for JPY conversion
     unitCostJPY: v.number(), // calculated cost in JPY
-    weight: v.optional(v.number()), // kg
-    length: v.optional(v.number()), // cm
-    width: v.optional(v.number()), // cm
-    height: v.optional(v.number()), // cm
+    weight: v.optional(v.number()), // override from product (kg)
+    length: v.optional(v.number()), // override from product (cm)
+    width: v.optional(v.number()),
+    height: v.optional(v.number()),
     volumetricWeight: v.optional(v.number()), // calculated
     shippingCost: v.number(), // calculated shipping cost in JPY
     totalCost: v.number(), // unitCostJPY * quantity + shippingCost
@@ -172,7 +199,7 @@ export default defineSchema({
     notes: v.optional(v.string()),
   })
     .index('by_project', ['projectId'])
-    .index('by_sku', ['sku']),
+    .index('by_product', ['productId']),
 
   // Exchange Rates - currency exchange rates to JPY (projectId null = global)
   exchangeRates: defineTable({

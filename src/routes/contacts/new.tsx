@@ -2,6 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { useState } from 'react'
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react'
+import type { OrgContactType } from '@/lib/orgContactTypes'
 import { api } from '~/convex/_generated/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,6 +17,10 @@ import {
 } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import {
+  ORG_CONTACT_TYPES,
+  ORG_CONTACT_TYPE_LABELS,
+} from '@/lib/orgContactTypes'
 
 export const Route = createFileRoute('/contacts/new')({
   component: () => <NewContactPage />,
@@ -28,7 +33,7 @@ function NewContactPage() {
 
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
-  const [type, setType] = useState<'school' | 'business'>('school')
+  const [type, setType] = useState<OrgContactType>('school')
   const [role, setRole] = useState('')
   const [phone, setPhone] = useState('')
   const [notes, setNotes] = useState('')
@@ -142,14 +147,17 @@ function NewContactPage() {
                 <Label htmlFor="type">Contact Type</Label>
                 <Select
                   value={type}
-                  onValueChange={(v) => setType(v as 'school' | 'business')}
+                  onValueChange={(v) => setType(v as OrgContactType)}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="school">School</SelectItem>
-                    <SelectItem value="business">Business</SelectItem>
+                    {ORG_CONTACT_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {ORG_CONTACT_TYPE_LABELS[t]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

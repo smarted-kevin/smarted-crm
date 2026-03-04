@@ -9,10 +9,11 @@ import {
   Plus,
   Search,
   Table as TableIcon,
+  Upload,
 } from 'lucide-react'
 import type { Id } from '~/convex/_generated/dataModel'
+import type { OrgContactType } from '@/lib/orgContactTypes'
 import { api } from '~/convex/_generated/api'
-
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -32,6 +33,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  ORG_CONTACT_TYPES,
+  ORG_CONTACT_TYPE_LABELS,
+  formatOrgContactType,
+} from '@/lib/orgContactTypes'
+import { ContactsCSVImportDialog } from '@/components/ContactsCSVImportDialog'
 
 export const Route = createFileRoute('/contacts/')({
   component: () => <ContactsPage />,
@@ -39,11 +46,10 @@ export const Route = createFileRoute('/contacts/')({
 
 function ContactsPage() {
   const [search, setSearch] = useState('')
-  const [typeFilter, setTypeFilter] = useState<'all' | 'school' | 'business'>(
-    'all'
-  )
+  const [typeFilter, setTypeFilter] = useState<'all' | OrgContactType>('all')
   const [organizationFilter, setOrganizationFilter] = useState<string>('all')
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards')
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false)
 
   const contacts = useQuery(api.contacts.listContacts, {
     type: typeFilter === 'all' ? undefined : typeFilter,
@@ -61,16 +67,30 @@ function ContactsPage() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Contacts</h1>
             <p className="text-muted-foreground">
-              Manage your school and business contacts
+              Manage your contacts
             </p>
           </div>
-          <Link to="/contacts/new">
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Contact
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setIsImportDialogOpen(true)}
+            >
+              <Upload className="mr-2 h-4 w-4" />
+              Import CSV
             </Button>
-          </Link>
+            <Link to="/contacts/new">
+              <Button>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Contact
+              </Button>
+            </Link>
+          </div>
         </div>
+
+        <ContactsCSVImportDialog
+          open={isImportDialogOpen}
+          onOpenChange={setIsImportDialogOpen}
+        />
 
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
@@ -85,17 +105,18 @@ function ContactsPage() {
           </div>
           <Select
             value={typeFilter}
-            onValueChange={(v) =>
-              setTypeFilter(v as 'all' | 'school' | 'business')
-            }
+            onValueChange={(v) => setTypeFilter(v as 'all' | OrgContactType)}
           >
             <SelectTrigger className="w-full sm:w-[180px]">
               <SelectValue placeholder="Filter by type" />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Types</SelectItem>
-              <SelectItem value="school">School</SelectItem>
-              <SelectItem value="business">Business</SelectItem>
+              {ORG_CONTACT_TYPES.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {ORG_CONTACT_TYPE_LABELS[t]}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
           <Select
@@ -206,10 +227,10 @@ function ContactsPage() {
                     <TableCell>
                       <Badge
                         variant={
-                          contact.type === 'school' ? 'default' : 'secondary'
+                          'secondary'
                         }
                       >
-                        {contact.type}
+                        {formatOrgContactType(contact.type ?? '')}
                       </Badge>
                     </TableCell>
                     <TableCell>
@@ -252,10 +273,10 @@ function ContactsPage() {
                       <div className="flex gap-2">
                         <Badge
                           variant={
-                            contact.type === 'school' ? 'default' : 'secondary'
+                            'secondary'
                           }
                         >
-                          {contact.type}
+                          {formatOrgContactType(contact.type ?? '')}
                         </Badge>
                         <Badge
                           variant={

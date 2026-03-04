@@ -16,6 +16,11 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  ORG_CONTACT_TYPES,
+  ORG_CONTACT_TYPE_LABELS,
+  type OrgContactType,
+} from '@/lib/orgContactTypes'
 import { Switch } from '@/components/ui/switch'
 
 export const Route = createFileRoute('/organizations/new')({
@@ -27,7 +32,7 @@ function NewOrganizationPage() {
   const createOrganization = useMutation(api.organizations.createOrganization)
 
   const [name, setName] = useState('')
-  const [type, setType] = useState<'school' | 'business'>('school')
+  const [type, setType] = useState<OrgContactType>('school')
   const [website, setWebsite] = useState('')
   const [phone, setPhone] = useState('')
   const [address, setAddress] = useState('')
@@ -100,14 +105,17 @@ function NewOrganizationPage() {
                 <Label htmlFor="type">Type</Label>
                 <Select
                   value={type}
-                  onValueChange={(v) => setType(v as 'school' | 'business')}
+                  onValueChange={(v) => setType(v as OrgContactType)}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="school">School</SelectItem>
-                    <SelectItem value="business">Business</SelectItem>
+                    {ORG_CONTACT_TYPES.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {ORG_CONTACT_TYPE_LABELS[t]}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>

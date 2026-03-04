@@ -52,6 +52,7 @@ function EditProductPage() {
 
   const product = project?.products.find((p) => p._id === productId)
 
+  const [type, setType] = useState<'physical' | 'digital'>('physical')
   const [name, setName] = useState('')
   const [sku, setSku] = useState('')
   const [description, setDescription] = useState('')
@@ -80,6 +81,7 @@ function EditProductPage() {
 
   useEffect(() => {
     if (product) {
+      setType((product as { type?: 'physical' | 'digital' }).type ?? 'physical')
       setName(product.name)
       setSku(product.sku || '')
       setDescription(product.description || '')
@@ -116,7 +118,8 @@ function EditProductPage() {
     setIsSubmitting(true)
     try {
       await updateProduct({
-        productId: productId as Id<'procurementProducts'>,
+        productId: productId as Id<'projectProductLineItems'>,
+        type,
         name: name.trim(),
         sku: sku.trim() || undefined,
         description: description.trim() || undefined,
@@ -147,7 +150,7 @@ function EditProductPage() {
     setIsRemoving(true)
     try {
       await removeProduct({
-        productId: productId as Id<'procurementProducts'>,
+        productId: productId as Id<'projectProductLineItems'>,
       })
       navigate({
         to: '/procurement/$projectId',
@@ -212,6 +215,22 @@ function EditProductPage() {
                 <CardTitle>Product Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="type">Product Type</Label>
+                  <Select
+                    value={type}
+                    onValueChange={(v) => setType(v as 'physical' | 'digital')}
+                  >
+                    <SelectTrigger id="type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="physical">Physical</SelectItem>
+                      <SelectItem value="digital">Digital</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="name">Product Name *</Label>
                   <Input
@@ -320,16 +339,18 @@ function EditProductPage() {
               </CardContent>
             </Card>
 
-            <ShippingCalculator
-              weight={weight}
-              length={length}
-              width={width}
-              height={height}
-              onWeightChange={setWeight}
-              onLengthChange={setLength}
-              onWidthChange={setWidth}
-              onHeightChange={setHeight}
-            />
+            {type === 'physical' && (
+              <ShippingCalculator
+                weight={weight}
+                length={length}
+                width={width}
+                height={height}
+                onWeightChange={setWeight}
+                onLengthChange={setLength}
+                onWidthChange={setWidth}
+                onHeightChange={setHeight}
+              />
+            )}
           </div>
 
           {/* Sidebar */}
@@ -355,7 +376,7 @@ function EditProductPage() {
                   }).format(product.totalCost)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Includes shipping cost
+                  {type === 'physical' ? 'Includes shipping cost' : 'Digital product (no shipping)'}
                 </p>
               </CardContent>
             </Card>

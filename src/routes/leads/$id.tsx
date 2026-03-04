@@ -1,19 +1,19 @@
-import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
-import { useQuery, useMutation } from 'convex/react'
-import { api } from '~/convex/_generated/api'
-import { Id } from '~/convex/_generated/dataModel'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useMutation, useQuery } from 'convex/react'
 import {
   ArrowLeft,
-  DollarSign,
-  Calendar,
   Building2,
+  Calendar,
+  DollarSign,
   Edit,
+  RotateCcw,
   Trash2,
   Trophy,
-  XCircle,
-  RotateCcw,
   User,
+  XCircle,
 } from 'lucide-react'
+import type { Id } from '~/convex/_generated/dataModel'
+import { api } from '~/convex/_generated/api'
 
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -37,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { formatOrgContactType } from '@/lib/orgContactTypes'
 
 export const Route = createFileRoute('/leads/$id')({
   component: () => <LeadDetailPage />,
@@ -332,11 +333,11 @@ function LeadDetailPage() {
                         )}
                       </div>
                       <Badge variant="outline" className="ml-auto">
-                        {lead.contact.type}
+                        {formatOrgContactType(lead.contact.type ?? '')}
                       </Badge>
                     </div>
 
-                    {lead.contact.emails && lead.contact.emails.length > 0 && (
+                    {lead.contact.emails.length > 0 && (
                       <p className="text-sm text-muted-foreground mt-3">
                         {lead.contact.emails.find((e: any) => e.isPrimary)?.email ||
                           lead.contact.emails[0]?.email}
@@ -365,7 +366,7 @@ function LeadDetailPage() {
                           )}
                         </div>
                         <Badge variant="outline" className="ml-auto">
-                          {lead.organization.type}
+                          {formatOrgContactType(lead.organization.type ?? '')}
                         </Badge>
                       </div>
                     </Link>

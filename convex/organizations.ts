@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
-import { Id } from './_generated/dataModel'
+import type { Id } from './_generated/dataModel'
 
 // Helper to get current user ID
 async function getCurrentUserId(ctx: any): Promise<Id<'users'>> {
@@ -21,10 +21,17 @@ async function getCurrentUserId(ctx: any): Promise<Id<'users'>> {
   return user._id
 }
 
+const organizationTypeFilter = v.optional(v.union(
+  v.literal('school'),
+  v.literal('vendor'),
+  v.literal('business_partner'),
+  v.literal('logistics')
+))
+
 // List organizations visible to current user
 export const listOrganizations = query({
   args: {
-    type: v.optional(v.union(v.literal('school'), v.literal('business'))),
+    type: v.optional(organizationTypeFilter),
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -154,7 +161,7 @@ export const getOrganization = query({
 export const createOrganization = mutation({
   args: {
     name: v.string(),
-    type: v.union(v.literal('school'), v.literal('business')),
+    type: organizationTypeFilter,
     website: v.optional(v.string()),
     phone: v.optional(v.string()),
     address: v.optional(v.string()),
@@ -180,7 +187,7 @@ export const updateOrganization = mutation({
   args: {
     organizationId: v.id('organizations'),
     name: v.optional(v.string()),
-    type: v.optional(v.union(v.literal('school'), v.literal('business'))),
+    type: v.optional(organizationTypeFilter),
     website: v.optional(v.string()),
     phone: v.optional(v.string()),
     address: v.optional(v.string()),
@@ -205,7 +212,7 @@ export const updateOrganization = mutation({
 
     const { organizationId, ...updates } = args
     const filteredUpdates = Object.fromEntries(
-      Object.entries(updates).filter(([_, v]) => v !== undefined)
+      Object.entries(updates).filter(([, val]: [string, unknown]) => val !== undefined)
     )
 
     await ctx.db.patch(organizationId, filteredUpdates)

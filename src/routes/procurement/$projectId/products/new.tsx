@@ -1,7 +1,7 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery } from 'convex/react'
 import { ArrowLeft } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { Id } from '~/convex/_generated/dataModel'
 import { api } from '~/convex/_generated/api'
@@ -31,11 +31,23 @@ function NewProductPage() {
   const { projectId } = Route.useParams()
   const navigate = useNavigate()
   const addProduct = useMutation(api.procurement.addProduct)
+  const project = useQuery(api.procurement.getProject, {
+    projectId: projectId as Id<'procurementProjects'>,
+  })
+  const organizations = useQuery(api.organizations.listOrganizations, {})
   const projectRates = useQuery(api.procurement.getExchangeRatesForProject, {
     projectId: projectId as Id<'procurementProjects'>,
   })
 
+  const [organizationId, setOrganizationId] = useState<string>('')
+  const [type, setType] = useState<'physical' | 'digital'>('physical')
   const [name, setName] = useState('')
+
+  useEffect(() => {
+    if (project && !organizationId) {
+      setOrganizationId(project.organizationId)
+    }
+  }, [project, organizationId])
   const [sku, setSku] = useState('')
   const [description, setDescription] = useState('')
   const [quantity, setQuantity] = useState('1')
@@ -72,6 +84,10 @@ function NewProductPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim() || !unitCost || !quantity) return
+    if (!organizationId) {
+      alert('Please select an organization for this product.')
+      return
+    }
     if (!exchangeRateSelection) {
       alert(
         'Please select a currency / exchange rate. Add rates in the project if none are available.'
@@ -83,6 +99,8 @@ function NewProductPage() {
     try {
       await addProduct({
         projectId: projectId as Id<'procurementProjects'>,
+        organizationId: organizationId as Id<'organizations'>,
+        type,
         name: name.trim(),
         sku: sku.trim() || undefined,
         description: description.trim() || undefined,
@@ -131,6 +149,50 @@ function NewProductPage() {
                 <CardTitle>Product Information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="organization">Organization *</Label>
+                  <Select
+                    value={organizationId}
+                    onValueChange={setOrganizationId}
+                    required
+                  >
+                    <SelectTrigger id="organization">
+                      <SelectValue placeholder="Select organization..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {organizations?.map((org) => (
+                        <SelectItem key={org._id} value={org._id}>
+                          {org.name}
+                        </SelectItem>
+                      ))}
+                      {(!organizations || organizations.length === 0) && (
+                        <SelectItem value="_none" disabled>
+                          No organizations available
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    The organization this product belongs to (catalog).
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="type">Product Type</Label>
+                  <Select
+                    value={type}
+                    onValueChange={(v) => setType(v as 'physical' | 'digital')}
+                  >
+                    <SelectTrigger id="type">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="physical">Physical</SelectItem>
+                      <SelectItem value="digital">Digital</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="name">Product Name *</Label>
                   <Input
@@ -238,16 +300,18 @@ function NewProductPage() {
               </CardContent>
             </Card>
 
-            <ShippingCalculator
-              weight={weight}
-              length={length}
-              width={width}
-              height={height}
-              onWeightChange={setWeight}
-              onLengthChange={setLength}
-              onWidthChange={setWidth}
-              onHeightChange={setHeight}
-            />
+            {type === 'physical' && (
+              <ShippingCalculator
+                weight={weight}
+                length={length}
+                width={width}
+                height={height}
+                onWeightChange={setWeight}
+                onLengthChange={setLength}
+                onWidthChange={setWidth}
+                onHeightChange={setHeight}
+              />
+            )}
           </div>
 
           {/* Sidebar */}
@@ -273,7 +337,9 @@ function NewProductPage() {
                   }).format(estimatedCostJPY)}
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
-                  Estimated cost in JPY (shipping not included)
+                  {type === 'digital'
+                    ? 'Estimated cost in JPY (digital product, no shipping)'
+                    : 'Estimated cost in JPY (shipping not included)'}
                 </p>
               </CardContent>
             </Card>
